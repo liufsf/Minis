@@ -1,0 +1,38 @@
+name: Build JIT26Fix.dylib
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile arm64 iOS dylib
+        run: |
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -isysroot "$SDK_PATH" \
+            -miphoneos-version-min=15.0 \
+            -fobjc-arc \
+            -O2 \
+            -Wall \
+            -dynamiclib \
+            -install_name @rpath/JIT26Fix.dylib \
+            -framework Foundation \
+            -framework CoreFoundation \
+            JIT26Fix.m \
+            -o JIT26Fix.dylib
+          file JIT26Fix.dylib
+          ls -lh JIT26Fix.dylib
+
+      - name: Upload JIT26Fix.dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JIT26Fix-dylib
+          path: JIT26Fix.dylib
